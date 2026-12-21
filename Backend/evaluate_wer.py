@@ -32,7 +32,7 @@ def score(references, predictions, fold_homophones=False):
     }
 
 
-def transcribe_batch(model, processor, arrays, device, max_new_tokens=225):
+def transcribe_batch(model, processor, arrays, device, max_new_tokens=440):
     feats = processor.feature_extractor(arrays, sampling_rate=16000, return_tensors="pt").input_features
     feats = feats.to(device, dtype=next(model.parameters()).dtype)
     with torch.no_grad():
