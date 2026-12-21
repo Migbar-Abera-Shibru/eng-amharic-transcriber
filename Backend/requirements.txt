@@ -1,0 +1,9 @@
+torch
+transformers>=4.46
+peft>=0.13
+accelerate
+datasets==3.6.0  # google/fleurs needs a datasets 3.x release to load
+jiwer
+librosa
+soundfile
+openai-whisper  # only for the old test.py
