@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amharic-English Voice Transcriber</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #fff; --text: #1f2937; --muted: #5b6472; --line: #d1d5db; --soft: #eef2f7;
+    --blue: #2563eb; --green: #047857; --red: #dc2626; --mark: #dbeafe;
+    color-scheme: light;
+  }
+  :root.dark {
+    --bg: #111827; --card: #1f2937; --text: #e5e7eb; --muted: #a3adba; --line: #4b5563; --soft: #2b3648;
+    --blue: #3b82f6; --green: #0f9f73; --red: #f87171; --mark: #1e3a6e;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.55 system-ui, "Noto Sans Ethiopic", "Nyala", "Kefa", sans-serif; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 1.8rem; line-height: 1.25; color: var(--blue); }
+  h2 { margin: 0; font-size: 1.2rem; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .card { background: var(--card); border-radius: 14px; padding: 24px; margin-bottom: 20px;
+          box-shadow: 0 4px 14px rgb(0 0 0 / .08); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .plain { background: var(--soft); border: 0; border-radius: 999px; padding: 8px 16px; }
+  .switch { display: flex; width: max-content; margin: 0 auto 20px; padding: 4px; border-radius: 999px; background: var(--soft); }
+  .switch button { border: 0; background: none; padding: 6px 22px; border-radius: 999px; }
+  .switch button[aria-pressed=true] { background: #2563eb; color: #fff; }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { min-height: 168px; border: 2px dashed var(--line); border-radius: 12px; background: none; padding: 16px;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+  .box:hover:not(:disabled), .box.over { border-color: var(--blue); }
+  .box svg { width: 34px; height: 34px; fill: none; stroke: var(--blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .box.recording { border-color: var(--red); border-style: solid; }
+  .box.recording svg { stroke: var(--red); }
+  .chosen { margin-top: 16px; }
+  audio { width: 100%; margin-top: 8px; }
+  #go { display: block; width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 999px; color: #fff; font-weight: 700;
+        background: linear-gradient(to right, #2563eb, #047857); }
+  .error { margin-top: 16px; padding: 12px 14px; border-left: 4px solid var(--red); background: var(--soft); border-radius: 6px; overflow-wrap: anywhere; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .actions { display: flex; gap: 8px; }
+  ol { list-style: none; margin: 14px 0 0; padding: 0; }
+  li button { display: grid; grid-template-columns: 56px 1fr; gap: 8px; width: 100%; text-align: left; border: 0;
+              background: none; padding: 8px; border-radius: 8px; font-size: 1.05rem; }
+  li button:hover { background: var(--soft); }
+  li button.now { background: var(--mark); }
+  time { color: var(--blue); font-size: .9rem; font-variant-numeric: tabular-nums; padding-top: 3px; }
+  .dark time { color: #93c5fd; }
+  @media (max-width: 560px) { .inputs { grid-template-columns: 1fr; } .box { min-height: 128px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 lang="am">የድምፅ ተርጓሚ</h1>
+      <p class="muted">Amharic-English Voice Transcriber</p>
+    </div>
+    <button id="theme" class="plain">Dark</button>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="switch" role="group" aria-label="Language spoken">
+        <button data-language="am" aria-pressed="true" lang="am">አማርኛ</button>
+        <button data-language="en" aria-pressed="false">English</button>
+      </div>
+
+      <div class="inputs">
+        <button id="upload" class="box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v4h16v-4"/></svg>
+          <strong>Upload a voice note</strong>
+          <span class="muted">Audio or video, up to 10 MB</span>
+        </button>
+        <button id="record" class="box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <strong id="record-label">Record</strong>
+          <span id="record-time" class="muted">Uses your microphone</span>
+        </button>
+      </div>
+      <input id="file" type="file" accept="audio/*,video/*,.ogg,.oga,.opus" hidden>
+
+      <div id="chosen" class="chosen" hidden>
+        <p id="name" class="muted"></p>
+        <audio id="player" controls></audio>
+      </div>
+
+      <button id="go" disabled>Transcribe</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="results" class="card" aria-live="polite" hidden>
+      <div class="bar">
+        <h2>Transcription</h2>
+        <div class="actions">
+          <button id="copy" class="plain">Copy</button>
+          <button id="download" class="plain">Download</button>
+        </div>
+      </div>
+      <p id="info" class="muted"></p>
+      <ol id="lines"></ol>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_BYTES = 10 * 1024 * 1024;
+let language = 'am', audio = null, audioName = '', result = null, recorder = null, busy = false;
+
+const clock = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const refresh = () => { $('go').disabled = !audio || busy || !!recorder; $('upload').disabled = busy || !!recorder; $('record').disabled = busy; };
+function showError(message) { $('error').textContent = message; $('error').hidden = !message; }
+
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme').textContent = dark ? 'Light' : 'Dark';
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+}
+let saved = null;
+try { saved = localStorage.getItem('theme'); } catch {}
+setTheme(saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+$('theme').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+
+document.querySelectorAll('[data-language]').forEach(button => button.onclick = () => {
+  language = button.dataset.language;
+  document.querySelectorAll('[data-language]').forEach(b => b.setAttribute('aria-pressed', b === button));
+});
+
+function choose(blob, name) {
+  showError('');
+  if (blob.size > MAX_BYTES) return showError('This file is larger than 10 MB. Choose a shorter one.');
+  URL.revokeObjectURL($('player').src);
+  audio = blob; audioName = name; result = null;
+  $('player').src = URL.createObjectURL(blob);
+  $('name').textContent = name;
+  $('chosen').hidden = false;
+  $('results').hidden = true;
+  refresh();
+}
+
+$('upload').onclick = () => $('file').click();
+$('file').onchange = () => { if ($('file').files[0]) choose($('file').files[0], $('file').files[0].name); $('file').value = ''; };
+$('upload').ondragover = e => { e.preventDefault(); $('upload').classList.add('over'); };
+$('upload').ondragleave = () => $('upload').classList.remove('over');
+$('upload').ondrop = e => {
+  e.preventDefault(); $('upload').classList.remove('over');
+  if (e.dataTransfer.files[0]) choose(e.dataTransfer.files[0], e.dataTransfer.files[0].name);
+};
+
+$('record').onclick = async () => {
+  if (recorder) return recorder.stop();
+  showError('');
+  if (!navigator.mediaDevices) return showError('Recording needs https, or http://localhost. Uploading still works.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { return showError('The microphone is blocked or missing. Allow it in your browser, then try again.'); }
+  const chunks = [], started = Date.now();
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  const tick = setInterval(() => $('record-time').textContent = clock((Date.now() - started) / 1000), 250);
+  recorder.onstop = () => {
+    clearInterval(tick);
+    stream.getTracks().forEach(t => t.stop());
+    const type = recorder.mimeType;
+    recorder = null;
+    $('record').classList.remove('recording');
+    $('record-label').textContent = 'Record';
+    $('record-time').textContent = 'Uses your microphone';
+    choose(new Blob(chunks, { type }), 'Recording');
+    refresh();
+  };
+  recorder.start();
+  $('record').classList.add('recording');
+  $('record-label').textContent = 'Stop';
+  $('record-time').textContent = '00:00';
+  refresh();
+};
+
+$('go').onclick = async () => {
+  busy = true; refresh(); showError(''); $('results').hidden = true;
+  $('go').textContent = 'Transcribing…';
+  const form = new FormData();
+  form.append('file', audio, audioName);
+  form.append('language', language);
+  try {
+    const response = await fetch('/api/transcribe', { method: 'POST', body: form });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `The server failed (${response.status}). Check its window for details.`);
+    result = body;
+    showResult();
+  } catch (error) {
+    showError(error instanceof TypeError ? 'Cannot reach the server. Is it still running?' : error.message);
+  }
+  $('go').textContent = 'Transcribe';
+  busy = false; refresh();
+};
+
+function showResult() {
+  $('info').textContent = result.segments.length
+    ? `${clock(result.duration)} of audio, done in ${result.processing_time.toFixed(1)}s. Tap a line to hear it.`
+    : 'No speech was found in this recording.';
+  $('copy').disabled = $('download').disabled = !result.segments.length;
+  $('lines').replaceChildren(...result.segments.map(segment => {
+    const li = document.createElement('li'), button = document.createElement('button');
+    const time = document.createElement('time'), text = document.createElement('span');
+    time.textContent = clock(segment.start);
+    text.textContent = segment.text;
+    text.lang = result.language;
+    button.append(time, text);
+    button.onclick = () => { $('player').currentTime = segment.start; $('player').play(); };
+    li.append(button);
+    return li;
+  }));
+  $('results').hidden = false;
+}
+
+$('player').ontimeupdate = () => {
+  if (!result) return;
+  const now = $('player').currentTime;
+  [...$('lines').children].forEach((li, i) =>
+    li.firstChild.classList.toggle('now', now >= result.segments[i].start && now < result.segments[i].end));
+};
+
+const asText = () => result.segments.map(s => s.text).join('\n');
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(asText()); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy', 1500);
+};
+$('download').onclick = () => {
+  const lines = result.segments.map(s => `[${clock(s.start)}] ${s.text}`).join('\n');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lines], { type: 'text/plain;charset=utf-8' }));
+  link.download = `${audioName.replace(/\.[^.]+$/, '')}.txt`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+</script>
+</body>
+</html>

@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 .env
 .DS_Store
+*.ogg
+Backend/samples/
+Backend/results.csv
+Backend/data/
